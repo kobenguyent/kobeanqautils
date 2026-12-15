@@ -9,6 +9,7 @@
 import { randomUUID, createHash } from 'crypto';
 import { sendChat, type ChatMessage } from './aiClient.js';
 import type { AIProviderConfig } from './aiConfig.js';
+import { generateObjectIds } from './tools.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,17 @@ const CLI_TOOLS: Record<string, ToolDef> = {
     execute: async (params) => {
       const qty = Math.max(1, Math.min(Number(params.quantity) || 1, 20));
       return Array.from({ length: qty }, () => randomUUID()).join('\n');
+    },
+  },
+  'generate_objectid': {
+    description: 'Generate one or more 12-byte MongoDB BSON ObjectIds.',
+    params: 'quantity (number, optional, default 1), timestamp (string|number, optional Unix seconds or ISO-8601 date)',
+    execute: async (params) => {
+      const qty = Math.max(1, Math.min(Number(params.quantity) || 1, 20));
+      const ts = params.timestamp !== undefined
+        ? (typeof params.timestamp === 'number' ? params.timestamp : String(params.timestamp))
+        : undefined;
+      return generateObjectIds(qty, ts !== undefined ? { timestamp: ts } : {}).join('\n');
     },
   },
   'base64_encode': {

@@ -11,7 +11,7 @@ import readline from 'readline';
 
 import { version as CLI_VERSION } from './version.js';
 import {
-  generateUuids, base64Encode, base64Decode, decodeJwt, generateHash,
+  generateUuids, generateObjectIds, parseObjectId, base64Encode, base64Decode, decodeJwt, generateHash,
   generatePassword, generateRandomString, generateLoremIpsum, countTextStats,
   validateEmail, formatJson, convertTimestamp, generateSql, convertColor,
   sanitizeHtml, urlEncode, urlDecode, parseUrl, testRegex, convertBase,
@@ -535,6 +535,51 @@ async function runNanoId(): Promise<string | null> {
   cliTip(`nanoid${size !== 21 ? ` -s ${size}` : ''}${count > 1 ? ` -c ${count}` : ''}`); return ids.join('\n');
 }
 
+async function runObjectId(): Promise<string | null> {
+  const mode = await select<'generate' | 'inspect'>({
+    message: 'MongoDB ObjectId action:',
+    choices: [
+      { name: '  🍃  Generate ObjectIds', value: 'generate' },
+      { name: '  🔍  Inspect an existing ObjectId', value: 'inspect' },
+    ],
+  });
+  if (mode === 'inspect') {
+    const raw = await input({ message: 'ObjectId (24 hex chars or ObjectId("...")):' });
+    const info = parseObjectId(raw);
+    if (!info.valid) {
+      console.log(`\n  ${T.error('✗')}  ${chalk.red(info.error ?? 'Invalid ObjectId')}\n`);
+      return null;
+    }
+    resultBox('MongoDB ObjectId Inspection', [
+      `${T.label('Hex'.padEnd(14))} ${T.number(info.hex)}`,
+      `${T.label('Created (UTC)'.padEnd(14))} ${T.value(info.isoDate ?? '')}`,
+      `${T.label('Timestamp (s)'.padEnd(14))} ${T.value(String(info.timestampSeconds ?? ''))}`,
+      `${T.label('Random (5B)'.padEnd(14))} ${T.value(info.randomHex ?? '')}`,
+      `${T.label('Counter (3B)'.padEnd(14))} ${T.value(`${info.counterHex ?? ''} (${info.counter ?? 0})`)}`,
+    ]);
+    cliTip(`objectid --inspect ${info.hex}`);
+    return info.isoDate ?? info.hex;
+  }
+  const countStr = await input({ message: 'How many ObjectIds?', default: '1', validate: positiveInt('count') });
+  const tsInput = await input({ message: 'Custom timestamp (Unix seconds or ISO-8601, leave blank for now):', default: '' });
+  const count = parseInt(countStr, 10);
+  const sp = spin('Generating…').start();
+  try {
+    const ids = generateObjectIds(count, tsInput.trim() ? { timestamp: tsInput.trim() } : {});
+    sp.stop();
+    resultBox(
+      `Generated ${ids.length} MongoDB ObjectId${ids.length > 1 ? 's' : ''}`,
+      ids.map((id, i) => `${T.dim(`${String(i + 1).padStart(2)}.`)} ${T.number(id)}`),
+    );
+    cliTip(`objectid${count > 1 ? ` -c ${count}` : ''}${tsInput.trim() ? ` -t "${tsInput.trim()}"` : ''}`);
+    return ids.join('\n');
+  } catch (err) {
+    sp.stop();
+    console.log(`\n  ${T.error('✗')}  ${chalk.red(err instanceof Error ? err.message : 'Invalid options')}\n`);
+    return null;
+  }
+}
+
 // ── Kobean Chat ───────────────────────────────────────────────────────────────
 async function runChat(): Promise<null> {
   const config = readConfig();
@@ -869,13 +914,14 @@ async function runCompare(): Promise<string | null> {
 
 // ── Tool registry ─────────────────────────────────────────────────────────────
 type ToolKey =
-  | 'uuid' | 'base64' | 'jwt' | 'hash' | 'password' | 'timestamp'
+  | 'uuid' | 'objectid' | 'base64' | 'jwt' | 'hash' | 'password' | 'timestamp'
   | 'json' | 'lorem' | 'text' | 'email' | 'sql' | 'color' | 'html'
   | 'random' | 'url' | 'regex' | 'base' | 'case' | 'nanoid' | 'chat'
   | 'orchestrate' | 'mdconfluence' | 'jsonprompt' | 'compare';
 
 const TOOLS: Record<ToolKey, { label: string; run: () => Promise<string | null> }> = {
   uuid:         { label: 'UUID Generator',            run: runUuid                },
+  objectid:     { label: 'MongoDB ObjectId',           run: runObjectId            },
   nanoid:       { label: 'NanoID Generator',           run: runNanoId              },
   base64:       { label: 'Base64 Encode/Decode',       run: runBase64              },
   random:       { label: 'Random String',              run: runRandom              },
@@ -926,6 +972,7 @@ async function showMainMenu(): Promise<ToolKey | 'exit'> {
   }
   choices.push(new Separator(T.dim('  ── Generators ─────────────────────────────────── ')));
   choices.push(item('🔑', 'UUID Generator',       'uuid',     'Generate v4 UUIDs'));
+  choices.push(item('🍃', 'MongoDB ObjectId',     'objectid', 'Generate or inspect 12-byte MongoDB BSON ObjectIds'));
   choices.push(item('🆔', 'NanoID Generator',     'nanoid',   'Crypto-random NanoID-style identifiers'));
   choices.push(item('🔐', 'Base64 Encode/Decode', 'base64',   'Encode text → Base64 or decode Base64 → text'));
   choices.push(item('🎲', 'Random String',        'random',   'Cryptographically random alphanumeric strings'));

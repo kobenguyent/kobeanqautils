@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { Container, Form, Button, Card, Row, Col, Tab, Tabs, Table, Badge } from 'react-bootstrap';
 import CopyWithToast from '../CopyWithToast';
+import { generateObjectIds } from '../../utils/sharedTools';
 import {
     randFullName, randFirstName, randLastName, randEmail, randPhoneNumber, randJobTitle, randParagraph,
     randCity, randState, randCountry, randZipCode, randLatitude, randLongitude, randStreetAddress,
@@ -75,6 +76,7 @@ const dataFields: Record<DataCategory, DataField[]> = {
     ],
     misc: [
         { name: 'uuid', label: 'UUID', generator: (n) => randUuid({ length: n }) },
+        { name: 'objectId', label: 'MongoDB ObjectId', generator: (n) => generateObjectIds(n) },
         { name: 'boolean', label: 'Boolean', generator: (n) => randBoolean({ length: n }) },
         { name: 'number', label: 'Number', generator: (n) => randNumber({ length: n, min: 0, max: 10000 }) },
         { name: 'hexColor', label: 'Hex Color', generator: (n) => randHexaDecimal({ length: n }) },

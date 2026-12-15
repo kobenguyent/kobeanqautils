@@ -317,6 +317,34 @@ export const DEFAULT_MCP_TOOLS: MCPToolDefinition[] = [
     ],
   },
   {
+    name: 'generate_objectid',
+    description: 'Generate one or more MongoDB BSON ObjectIds',
+    category: 'utility',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        quantity: {
+          type: 'number',
+          description: 'Number of ObjectIds to generate (1-100)',
+        },
+        timestamp: {
+          type: 'string',
+          description: 'Optional Unix seconds or ISO-8601 date string for the 4-byte timestamp prefix',
+        },
+      },
+    },
+    examples: [
+      {
+        description: 'Generate a MongoDB ObjectId',
+        input: { quantity: 1 },
+      },
+      {
+        description: 'Generate 5 ObjectIds for a specific date',
+        input: { quantity: 5, timestamp: '2026-01-15T00:00:00Z' },
+      },
+    ],
+  },
+  {
     name: 'get_timestamp',
     description: 'Get current timestamp',
     category: 'utility',

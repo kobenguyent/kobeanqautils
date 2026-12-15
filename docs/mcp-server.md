@@ -7,6 +7,8 @@ The KobeanQAUtils MCP Server exposes 15 QA tools to AI agents through the [Model
 | Tool | Description |
 |------|-------------|
 | `generate_uuid` | Generate one or more random UUIDs (v4) |
+| `generate_objectid` | Generate one or more 12-byte MongoDB BSON ObjectIds with optional custom timestamp & format |
+| `parse_objectid` | Validate and decode a MongoDB BSON ObjectId into timestamp, random value, and counter |
 | `base64_encode` | Encode a string to Base64 |
 | `base64_decode` | Decode a Base64 string |
 | `generate_password` | Generate a secure random password with configurable options |

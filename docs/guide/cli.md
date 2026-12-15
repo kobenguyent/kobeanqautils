@@ -49,6 +49,25 @@ qautils uuid -c 10        # 10 UUIDs
 
 ---
 
+### `objectid` — MongoDB ObjectId Generator
+
+```bash
+qautils objectid                                 # one 24-char hex ObjectId
+qautils objectid -c 5 --shell                    # 5 ObjectIds in ObjectId("...") format
+qautils objectid -t 2026-01-15T00:00:00Z         # ObjectId for a custom UTC timestamp
+qautils objectid --inspect 507f1f77bcf86cd799439011
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `-c, --count <n>` | `1` | Number of ObjectIds to generate (1–100) |
+| `-t, --timestamp <value>` | now | Custom Unix seconds or ISO-8601 date string |
+| `-u, --uppercase` | `false` | Output uppercase 24-character hex |
+| `--shell` | `false` | Wrap output as `ObjectId("...")` |
+| `--inspect <id>` | — | Validate and decode an existing ObjectId |
+
+---
+
 ### `nanoid` — NanoID Generator
 
 ```bash

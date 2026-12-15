@@ -6,6 +6,8 @@ import * as z from 'zod/v4';
 
 import {
   generateUuids,
+  generateObjectIds,
+  parseObjectId,
   base64Encode,
   base64Decode,
   generatePassword,
@@ -58,6 +60,30 @@ server.registerTool('generate_uuid', {
   annotations: { readOnlyHint: true, openWorldHint: false },
 }, async ({ quantity }) => ({
   content: [{ type: 'text', text: JSON.stringify(generateUuids(quantity), null, 2) }],
+}));
+
+server.registerTool('generate_objectid', {
+  title: 'MongoDB ObjectId Generator',
+  description: 'Generate one or more 12-byte MongoDB BSON ObjectIds with optional custom timestamp and output format',
+  inputSchema: {
+    quantity: z.number().min(1).max(100).default(1).describe('Number of ObjectIds to generate (1-100)'),
+    timestamp: z.union([z.number(), z.string()]).optional().describe('Optional Unix seconds or ISO-8601 date string for the 4-byte timestamp prefix'),
+    format: z.enum(['hex', 'uppercase', 'shell']).default('hex').describe('Output format: hex, uppercase, or shell (ObjectId("..."))'),
+  },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+}, async ({ quantity, timestamp, format }) => ({
+  content: [{ type: 'text', text: JSON.stringify(generateObjectIds(quantity, { timestamp, format }), null, 2) }],
+}));
+
+server.registerTool('parse_objectid', {
+  title: 'MongoDB ObjectId Inspector',
+  description: 'Validate and decode a 12-byte MongoDB BSON ObjectId into its creation timestamp, 5-byte random value, and 3-byte counter',
+  inputSchema: {
+    value: z.string().describe('24-character hex MongoDB ObjectId or ObjectId("...") string'),
+  },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+}, async ({ value }) => ({
+  content: [{ type: 'text', text: JSON.stringify(parseObjectId(value), null, 2) }],
 }));
 
 server.registerTool('base64_encode', {

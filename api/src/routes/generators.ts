@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import {
-  generateUuids, generatePassword, generateNanoId,
+  generateUuids, generateObjectIds, parseObjectId, generatePassword, generateNanoId,
   generateLoremIpsum, generateRandomString,
 } from '../tools';
 import {
-  UuidSchema, PasswordSchema, NanoIdSchema,
+  UuidSchema, ObjectIdSchema, ObjectIdInspectSchema, PasswordSchema, NanoIdSchema,
   LoremSchema, RandomStringSchema,
 } from '../schemas';
 
@@ -54,6 +54,121 @@ generatorsRouter.post('/uuid', (req, res) => {
   }
   const uuids = generateUuids(parsed.data.quantity);
   res.json({ uuids, count: uuids.length });
+});
+
+/**
+ * @openapi
+ * /api/generators/objectid:
+ *   post:
+ *     tags: [Generators]
+ *     summary: Generate MongoDB BSON ObjectIds
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               quantity:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 100
+ *                 default: 1
+ *                 example: 3
+ *               timestamp:
+ *                 oneOf:
+ *                   - type: integer
+ *                   - type: string
+ *                 description: Optional Unix seconds or ISO-8601 date string
+ *               format:
+ *                 type: string
+ *                 enum: [hex, uppercase, shell]
+ *                 default: hex
+ *     responses:
+ *       200:
+ *         description: Generated MongoDB ObjectIds
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 objectIds:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                 count:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+generatorsRouter.post('/objectid', (req, res) => {
+  const parsed = ObjectIdSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const { quantity, timestamp, format } = parsed.data;
+    const objectIds = generateObjectIds(quantity, { timestamp, format });
+    res.json({ objectIds, count: objectIds.length });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid ObjectId options' });
+  }
+});
+
+/**
+ * @openapi
+ * /api/generators/objectid/inspect:
+ *   post:
+ *     tags: [Generators]
+ *     summary: Validate and inspect a MongoDB BSON ObjectId
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [value]
+ *             properties:
+ *               value:
+ *                 type: string
+ *                 example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Decoded ObjectId metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 valid:
+ *                   type: boolean
+ *                 hex:
+ *                   type: string
+ *                 timestampSeconds:
+ *                   type: integer
+ *                 isoDate:
+ *                   type: string
+ *                 randomHex:
+ *                   type: string
+ *                 counterHex:
+ *                   type: string
+ *                 counter:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+generatorsRouter.post('/objectid/inspect', (req, res) => {
+  const parsed = ObjectIdInspectSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+    return;
+  }
+  const info = parseObjectId(parsed.data.value);
+  if (!info.valid) {
+    res.status(400).json(info);
+    return;
+  }
+  res.json(info);
 });
 
 /**

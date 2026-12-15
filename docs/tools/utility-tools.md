@@ -167,6 +167,19 @@ Generate universally unique identifiers in bulk.
 
 ---
 
+### 🍃 MongoDB ObjectId Generator
+
+Generate spec-compliant 12-byte MongoDB BSON ObjectIds and inspect embedded creation timestamps.
+
+- **BSON spec compliant** — 4-byte Unix timestamp + 5-byte process random + 3-byte monotonic counter
+- **Custom timestamps** — generate IDs for any Unix epoch second or ISO-8601 date for range queries and fixtures
+- **Output formats** — 24-char lowercase hex, uppercase hex, or `ObjectId("...")` mongosh syntax
+- **ObjectId inspector** — decode any ObjectId into its UTC creation time, Unix timestamp, random value, and counter
+
+**Route:** `/objectid` &nbsp;|&nbsp; **MCP:** `generate_objectid`, `parse_objectid` &nbsp;|&nbsp; **CLI:** `qautils objectid`
+
+---
+
 ### 🔐 OTP Generator
 
 Generate one-time passwords compatible with Google Authenticator, Authy, and other TOTP/HOTP apps.

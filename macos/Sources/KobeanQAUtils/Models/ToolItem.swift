@@ -45,6 +45,7 @@ enum QATool: String, CaseIterable, Identifiable {
     
     // Data & Generators
     case uuidGen = "uuid-gen"
+    case objectIdGen = "objectid-gen"
     case totp = "totp"
     case textAnalyzer = "text-analyzer"
     case loremIpsum = "lorem-ipsum"
@@ -107,6 +108,7 @@ enum QATool: String, CaseIterable, Identifiable {
         case .htpasswdGen: return "HTPasswd Generator"
             
         case .uuidGen: return "UUID / GUID Generator"
+        case .objectIdGen: return "MongoDB ObjectId Generator"
         case .totp: return "TOTP 2FA Authenticator"
         case .textAnalyzer: return "Text & Character Analyzer"
         case .loremIpsum: return "Lorem Ipsum Generator"
@@ -165,6 +167,7 @@ enum QATool: String, CaseIterable, Identifiable {
         case .htpasswdGen: return "Generate Apache / Nginx .htpasswd basic auth records"
             
         case .uuidGen: return "Generate random UUID v4 with bulk and case options"
+        case .objectIdGen: return "Generate and inspect 12-byte MongoDB BSON ObjectIds with custom timestamps"
         case .totp: return "Generate 2FA authentication tokens with live countdown"
         case .textAnalyzer: return "Count characters, words, sentences, lines and byte length"
         case .loremIpsum: return "Generate placeholder dummy text by paragraphs, sentences or words"
@@ -223,6 +226,7 @@ enum QATool: String, CaseIterable, Identifiable {
         case .htpasswdGen: return "person.badge.key"
             
         case .uuidGen: return "tag"
+        case .objectIdGen: return "leaf.circle"
         case .totp: return "shield.checkered"
         case .textAnalyzer: return "character.cursor.ibeam"
         case .loremIpsum: return "paragraphsign"
@@ -268,7 +272,7 @@ enum QATool: String, CaseIterable, Identifiable {
             return .converters
         case .hashGen, .jwtDebugger, .passwordGen, .encryptionTool, .htpasswdGen:
             return .encoding
-        case .uuidGen, .totp, .textAnalyzer, .loremIpsum, .dummyData:
+        case .uuidGen, .objectIdGen, .totp, .textAnalyzer, .loremIpsum, .dummyData:
             return .data
         case .restClient, .websocketClient, .graphqlClient, .grpcClient, .collectionManager, .websiteScanner:
             return .network
@@ -300,6 +304,7 @@ enum QATool: String, CaseIterable, Identifiable {
         case .htpasswdGen: return ["htpasswd", "apache", "nginx", "auth", "basic", "sha1", "apr1", "credentials"]
             
         case .uuidGen: return ["uuid", "guid", "v4", "unique", "identifier"]
+        case .objectIdGen: return ["mongodb", "mongo", "objectid", "object id", "bson", "_id", "id", "timestamp", "identifier"]
         case .totp: return ["totp", "otp", "2fa", "mfa", "authenticator", "google authenticator"]
         case .textAnalyzer: return ["text", "count", "words", "characters", "length", "lines", "bytes"]
         case .loremIpsum: return ["lorem", "ipsum", "dummy", "placeholder", "filler", "paragraphs", "latin"]

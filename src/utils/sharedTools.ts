@@ -1296,3 +1296,260 @@ export function compareTexts(
     similarity: similarityPercentage,
   };
 }
+
+// ---------------------------------------------------------------------------
+// MongoDB ObjectId
+// ---------------------------------------------------------------------------
+
+/** Output format for a MongoDB ObjectId. */
+export type ObjectIdFormat = 'hex' | 'uppercase' | 'shell';
+
+/** Options for generating MongoDB ObjectIds. */
+export interface GenerateObjectIdOptions {
+  /** Custom creation timestamp (Unix seconds, ISO-8601 string, or Date). Defaults to now. */
+  timestamp?: number | string | Date;
+  /** Output format (default: 'hex'). */
+  format?: ObjectIdFormat;
+  /** When true, generates a fresh 5-byte random value instead of reusing the process-wide one. */
+  freshRandom?: boolean;
+}
+
+/** Decoded representation of a 12-byte MongoDB BSON ObjectId. */
+export interface ObjectIdInfo {
+  valid: boolean;
+  hex: string;
+  timestampSeconds?: number;
+  isoDate?: string;
+  randomHex?: string;
+  counterHex?: string;
+  counter?: number;
+  error?: string;
+}
+
+const OBJECT_ID_MAX_TIMESTAMP = 0xffffffff;
+const OBJECT_ID_HEX_REGEX = /^[0-9a-fA-F]{24}$/;
+const OBJECT_ID_WRAPPER_REGEX = /^objectid\(\s*['"]([0-9a-fA-F]{24})['"]\s*\)$/i;
+
+let objectIdProcessRandom: Uint8Array | null = null;
+let objectIdCounter: number | null = null;
+
+function defaultPlatformRandomBytes(length: number): Uint8Array {
+  const bytes = new Uint8Array(length);
+  const g = globalThis as unknown as {
+    crypto?: { getRandomValues?: (arr: Uint8Array) => Uint8Array };
+  };
+  if (g.crypto && typeof g.crypto.getRandomValues === 'function') {
+    g.crypto.getRandomValues(bytes);
+    return bytes;
+  }
+  for (let i = 0; i < length; i++) {
+    bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return bytes;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+function normalizeObjectIdInput(input: string): string {
+  const trimmed = input.trim();
+  const wrapped = trimmed.match(OBJECT_ID_WRAPPER_REGEX);
+  return wrapped ? wrapped[1] : trimmed;
+}
+
+/**
+ * Resolve and validate a MongoDB ObjectId 4-byte unsigned Unix timestamp (seconds).
+ * Accepts Unix seconds, an ISO-8601 date string, a Date instance, or undefined (current time).
+ */
+export function resolveObjectIdTimestamp(timestamp?: number | string | Date): number {
+  let seconds: number;
+
+  if (timestamp === undefined) {
+    seconds = Math.floor(Date.now() / 1000);
+  } else if (timestamp instanceof Date) {
+    const ms = timestamp.getTime();
+    if (Number.isNaN(ms)) {
+      throw new Error('Invalid Date for ObjectId timestamp');
+    }
+    seconds = Math.floor(ms / 1000);
+  } else if (typeof timestamp === 'number') {
+    if (!Number.isFinite(timestamp)) {
+      throw new Error('ObjectId timestamp must be a finite Unix timestamp in seconds');
+    }
+    seconds = Math.floor(timestamp);
+  } else {
+    const trimmed = timestamp.trim();
+    if (!trimmed) {
+      throw new Error('ObjectId timestamp string must not be empty');
+    }
+    if (/^-?\d+$/.test(trimmed)) {
+      seconds = Number(trimmed);
+    } else {
+      const ms = Date.parse(trimmed);
+      if (Number.isNaN(ms)) {
+        throw new Error('Invalid ObjectId timestamp: expected Unix seconds or ISO-8601 date string');
+      }
+      seconds = Math.floor(ms / 1000);
+    }
+  }
+
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > OBJECT_ID_MAX_TIMESTAMP) {
+    throw new Error(
+      `ObjectId timestamp must be between 0 and ${OBJECT_ID_MAX_TIMESTAMP} seconds (1970-01-01 to 2106-02-07 UTC)`,
+    );
+  }
+
+  return seconds;
+}
+
+/**
+ * Assemble a canonical 24-character lowercase MongoDB BSON ObjectId hex string
+ * from its 3 spec components: 4-byte timestamp, 5-byte random value, 3-byte counter.
+ */
+export function buildObjectId(
+  timestampSeconds: number,
+  randomBytes5: Uint8Array,
+  counter: number,
+): string {
+  if (!Number.isInteger(timestampSeconds) || timestampSeconds < 0 || timestampSeconds > OBJECT_ID_MAX_TIMESTAMP) {
+    throw new Error(`Invalid ObjectId timestamp: ${timestampSeconds}`);
+  }
+  if (randomBytes5.length !== 5) {
+    throw new Error('ObjectId random segment must be exactly 5 bytes');
+  }
+
+  const inc = ((Math.floor(counter) % 0x1000000) + 0x1000000) % 0x1000000;
+  const bytes = new Uint8Array(12);
+  bytes[0] = (timestampSeconds >>> 24) & 0xff;
+  bytes[1] = (timestampSeconds >>> 16) & 0xff;
+  bytes[2] = (timestampSeconds >>> 8) & 0xff;
+  bytes[3] = timestampSeconds & 0xff;
+  bytes[4] = randomBytes5[0];
+  bytes[5] = randomBytes5[1];
+  bytes[6] = randomBytes5[2];
+  bytes[7] = randomBytes5[3];
+  bytes[8] = randomBytes5[4];
+  bytes[9] = (inc >>> 16) & 0xff;
+  bytes[10] = (inc >>> 8) & 0xff;
+  bytes[11] = inc & 0xff;
+
+  return bytesToHex(bytes);
+}
+
+/**
+ * Format a 24-character MongoDB ObjectId hex string for display or shell use.
+ */
+export function formatObjectId(hex: string, format: ObjectIdFormat = 'hex'): string {
+  const normalized = normalizeObjectIdInput(hex).toLowerCase();
+  if (format === 'uppercase') return normalized.toUpperCase();
+  if (format === 'shell') return `ObjectId("${normalized}")`;
+  return normalized;
+}
+
+/**
+ * Check whether a string is a valid 24-character hex MongoDB ObjectId
+ * (also accepts `ObjectId("...")` shell notation).
+ */
+export function isValidObjectId(value: string): boolean {
+  return OBJECT_ID_HEX_REGEX.test(normalizeObjectIdInput(value));
+}
+
+/**
+ * Validate and decode a MongoDB BSON ObjectId into its timestamp, 5-byte random
+ * value, and 3-byte counter components.
+ */
+export function parseObjectId(value: string): ObjectIdInfo {
+  const normalized = normalizeObjectIdInput(value);
+  if (!OBJECT_ID_HEX_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      hex: value.trim(),
+      error: 'Invalid MongoDB ObjectId: expected a 24-character hexadecimal string (or ObjectId("..."))',
+    };
+  }
+
+  const hex = normalized.toLowerCase();
+  const timestampHex = hex.slice(0, 8);
+  const randomHex = hex.slice(8, 18);
+  const counterHex = hex.slice(18, 24);
+  const timestampSeconds = parseInt(timestampHex, 16);
+  const counter = parseInt(counterHex, 16);
+
+  return {
+    valid: true,
+    hex,
+    timestampSeconds,
+    isoDate: new Date(timestampSeconds * 1000).toISOString(),
+    randomHex,
+    counterHex,
+    counter,
+  };
+}
+
+/**
+ * Generate one or more MongoDB BSON-compliant 24-character ObjectIds.
+ * Follows the BSON ObjectId spec: 4-byte Unix timestamp + 5-byte process-unique
+ * random value + 3-byte monotonically incrementing counter.
+ *
+ * @param quantity      Number of ObjectIds to generate (1–100, default 1).
+ * @param options       Optional timestamp, output format, and random mode.
+ * @param randomBytesFn Optional CSPRNG byte provider (Node.js passes `crypto.randomBytes`).
+ */
+export function generateObjectIds(
+  quantity = 1,
+  options: GenerateObjectIdOptions = {},
+  randomBytesFn: (size: number) => Uint8Array = defaultPlatformRandomBytes,
+): string[] {
+  const safeQuantity = Number.isFinite(quantity)
+    ? Math.min(Math.max(1, Math.floor(quantity)), 100)
+    : 1;
+  const format = options.format ?? 'hex';
+  const fixedTimestamp =
+    options.timestamp !== undefined ? resolveObjectIdTimestamp(options.timestamp) : undefined;
+
+  if (objectIdProcessRandom === null || objectIdCounter === null) {
+    const seed = randomBytesFn(8);
+    objectIdProcessRandom = seed.slice(0, 5);
+    objectIdCounter = ((seed[5] << 16) | (seed[6] << 8) | seed[7]) & 0xffffff;
+  }
+
+  let randomSegment = objectIdProcessRandom;
+  let localCounter: number | null = null;
+  if (options.freshRandom) {
+    const freshSeed = randomBytesFn(8);
+    randomSegment = freshSeed.slice(0, 5);
+    localCounter = ((freshSeed[5] << 16) | (freshSeed[6] << 8) | freshSeed[7]) & 0xffffff;
+  }
+
+  const ids: string[] = [];
+  for (let i = 0; i < safeQuantity; i++) {
+    const ts = fixedTimestamp ?? Math.floor(Date.now() / 1000);
+    let currentCounter: number;
+    if (localCounter !== null) {
+      currentCounter = localCounter;
+      localCounter = (localCounter + 1) & 0xffffff;
+    } else {
+      currentCounter = objectIdCounter;
+      objectIdCounter = (objectIdCounter + 1) & 0xffffff;
+    }
+    const hex = buildObjectId(ts, randomSegment, currentCounter);
+    ids.push(formatObjectId(hex, format));
+  }
+
+  return ids;
+}
+
+/**
+ * Generate a single MongoDB BSON-compliant 24-character ObjectId.
+ */
+export function generateObjectId(
+  options: GenerateObjectIdOptions = {},
+  randomBytesFn: (size: number) => Uint8Array = defaultPlatformRandomBytes,
+): string {
+  return generateObjectIds(1, options, randomBytesFn)[0];
+}

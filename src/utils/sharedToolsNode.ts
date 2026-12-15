@@ -9,14 +9,20 @@
  * here for convenience.
  */
 
-import { createHash, randomUUID, randomInt } from 'node:crypto';
+import { createHash, randomUUID, randomInt, randomBytes } from 'node:crypto';
 
 import {
   NANO_ALPHABET,
   decodeJwt as sharedDecodeJwt,
+  generateObjectIds as sharedGenerateObjectIds,
 } from './sharedTools.js';
 
-import type { PasswordOptions, HashAlgorithm, JwtDecodeResult } from './sharedTools.js';
+import type {
+  PasswordOptions,
+  HashAlgorithm,
+  JwtDecodeResult,
+  GenerateObjectIdOptions,
+} from './sharedTools.js';
 
 // ---------------------------------------------------------------------------
 // Re-export all platform-agnostic tools and types
@@ -54,6 +60,10 @@ export type {
   TextDiffLine,
   TextComparisonStats,
   TextComparisonResult,
+  // MongoDB ObjectId
+  ObjectIdFormat,
+  GenerateObjectIdOptions,
+  ObjectIdInfo,
 } from './sharedTools.js';
 
 export {
@@ -84,6 +94,12 @@ export {
   parseJsonPrompt,
   // Text Comparison
   compareTexts,
+  // MongoDB ObjectId (platform-agnostic helpers)
+  resolveObjectIdTimestamp,
+  buildObjectId,
+  formatObjectId,
+  isValidObjectId,
+  parseObjectId,
 } from './sharedTools.js';
 
 // ---------------------------------------------------------------------------
@@ -100,6 +116,29 @@ export function generateUuids(quantity = 1): string[] {
     uuids.push(randomUUID());
   }
   return uuids;
+}
+
+// ---------------------------------------------------------------------------
+// MongoDB ObjectId (Node.js — uses crypto.randomBytes)
+// ---------------------------------------------------------------------------
+
+/**
+ * Generate one or more MongoDB BSON-compliant 24-character ObjectIds.
+ * @param quantity Number of ObjectIds to generate (1–100, default 1).
+ * @param options  Optional timestamp, output format, and random mode.
+ */
+export function generateObjectIds(
+  quantity = 1,
+  options: GenerateObjectIdOptions = {},
+): string[] {
+  return sharedGenerateObjectIds(quantity, options, (size) => randomBytes(size));
+}
+
+/**
+ * Generate a single MongoDB BSON-compliant 24-character ObjectId.
+ */
+export function generateObjectId(options: GenerateObjectIdOptions = {}): string {
+  return generateObjectIds(1, options)[0];
 }
 
 // ---------------------------------------------------------------------------

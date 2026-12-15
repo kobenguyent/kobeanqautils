@@ -6,6 +6,16 @@ export const UuidSchema = z.object({
   quantity: z.coerce.number().int().min(1).max(100).default(1),
 });
 
+export const ObjectIdSchema = z.object({
+  quantity: z.coerce.number().int().min(1).max(100).default(1),
+  timestamp: z.union([z.number(), z.string()]).optional(),
+  format: z.enum(['hex', 'uppercase', 'shell']).default('hex'),
+});
+
+export const ObjectIdInspectSchema = z.object({
+  value: z.string().min(1, 'value is required'),
+});
+
 export const PasswordSchema = z.object({
   length: z.coerce.number().int().min(1).max(256).default(16),
   uppercase: z.coerce.boolean().default(true),

@@ -34,6 +34,7 @@
 		52BBC1318E0C391C44913945 /* CommandBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53107CA4CB23DC840DD85501 /* CommandBookView.swift */; };
 		57EE46F784869363C238FB21 /* Base64ToolView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 168D03DEC73F029275826B93 /* Base64ToolView.swift */; };
 		582E910C05B14E754786A5C1 /* GitHubPRScriptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B5F93B22F73947CDF27527 /* GitHubPRScriptView.swift */; };
+		58CE36BEF61101E945B99EEB /* ObjectIdGeneratorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B10F8E6AA9F45748ABD25E9 /* ObjectIdGeneratorView.swift */; };
 		605D385B539F33A5556551E2 /* HashGeneratorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7721D9F0DA8AF32113AC6B9C /* HashGeneratorView.swift */; };
 		659116C92E15A0E39FB99F1A /* TelecomProtocolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9682682723C6027FF152079 /* TelecomProtocolsView.swift */; };
 		67F0B3BC4793AAC572B7552B /* TextAnalyzerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F427A6BCD2676C2EB42843FE /* TextAnalyzerView.swift */; };
@@ -69,6 +70,7 @@
 
 /* Begin PBXFileReference section */
 		0A9AA3B90C897CF06090209D /* ToolHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolHeaderView.swift; sourceTree = "<group>"; };
+		0B10F8E6AA9F45748ABD25E9 /* ObjectIdGeneratorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectIdGeneratorView.swift; sourceTree = "<group>"; };
 		0B5F3668CD6D6E9DAD2CA4C9 /* LoremIpsumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoremIpsumView.swift; sourceTree = "<group>"; };
 		168D03DEC73F029275826B93 /* Base64ToolView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Base64ToolView.swift; sourceTree = "<group>"; };
 		20A86B4FFE3FDD03A4574885 /* PlaywrightConverterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaywrightConverterView.swift; sourceTree = "<group>"; };
@@ -234,6 +236,7 @@
 				7721D9F0DA8AF32113AC6B9C /* HashGeneratorView.swift */,
 				55B875591DF8AF291B5E6796 /* JSONFormatterView.swift */,
 				740A413F37665C6FDC6E87A7 /* JWTDebuggerView.swift */,
+				0B10F8E6AA9F45748ABD25E9 /* ObjectIdGeneratorView.swift */,
 				867C575D0B550B60FC3D46DA /* PasswordGeneratorView.swift */,
 				AE59CA1B0559587F7BAC2DAF /* QRCodeToolView.swift */,
 				6F91901A5757D6F47AC8722A /* RESTClientView.swift */,
@@ -379,6 +382,7 @@
 				866BB07BA9592020E365BD72 /* LoremIpsumView.swift in Sources */,
 				92F56EDF2959DC0CAC74ED7C /* MarkdownConverterView.swift in Sources */,
 				4F400F4A74A02791A37EB640 /* MediaConverterView.swift in Sources */,
+				58CE36BEF61101E945B99EEB /* ObjectIdGeneratorView.swift in Sources */,
 				CF1E440954AE37C445490BE6 /* PasswordGeneratorView.swift in Sources */,
 				75D49C2688DD4739964A2480 /* PlaywrightConverterView.swift in Sources */,
 				75149EBE21B0F27945879E15 /* PromptEnhancerView.swift in Sources */,

@@ -30,7 +30,7 @@
     },
     {
       "name": "Analysers",
-      "description": "Text stats, email validation, JWT decoding, regex testing"
+      "description": "Text stats, email validation, JWT decoding, regex testing, text comparison"
     },
     {
       "name": "Formatters",
@@ -38,11 +38,11 @@
     },
     {
       "name": "Agents",
-      "description": "Autonomous AI agent — run multi-step tasks and multi-agent orchestration pipelines with built-in tools"
+      "description": "Autonomous AI agent — run multi-step tasks with built-in tools"
     },
     {
       "name": "GraphQL",
-      "description": "Proxy GraphQL queries, mutations, and introspection to any endpoint"
+      "description": "Proxy GraphQL queries, mutations and introspection to any endpoint"
     },
     {
       "name": "Health",
@@ -83,12 +83,486 @@
     }
   },
   "paths": {
-    "/api/analysers/text-stats": {
+    "/api/graphql/query": {
       "post": {
         "tags": [
-          "Analysers"
+          "GraphQL"
         ],
-        "summary": "Count characters, words, sentences, lines and paragraphs",
+        "summary": "Execute a GraphQL query or mutation",
+        "description": "Proxies a GraphQL request to any endpoint. Supports queries, mutations, variables, operation names, and custom HTTP headers (e.g. Authorization).\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "endpoint",
+                  "query"
+                ],
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "format": "uri",
+                    "example": "https://countries.trevorblades.com/graphql"
+                  },
+                  "query": {
+                    "type": "string",
+                    "example": "{ countries { code name emoji } }"
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "example": {
+                      "id": 1
+                    }
+                  },
+                  "operationName": {
+                    "type": "string",
+                    "description": "Operation name for multi-operation documents"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "example": {
+                      "Authorization": "Bearer <token>"
+                    }
+                  },
+                  "timeout": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 60000,
+                    "default": 30000,
+                    "description": "Request timeout in milliseconds"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "GraphQL response (data and/or errors)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "GraphQL response data"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "locations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "integer"
+                                },
+                                "column": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          },
+                          "path": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "integer"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code from the upstream GraphQL server"
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "description": "Round-trip duration in milliseconds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "502": {
+            "description": "Upstream GraphQL endpoint unreachable or returned non-JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graphql/introspect": {
+      "post": {
+        "tags": [
+          "GraphQL"
+        ],
+        "summary": "Introspect a GraphQL schema",
+        "description": "Sends the standard GraphQL introspection query to the target endpoint and returns a parsed, human-readable schema summary including all types, fields, arguments, and enum values.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "endpoint"
+                ],
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "format": "uri",
+                    "example": "https://countries.trevorblades.com/graphql"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "timeout": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 60000,
+                    "default": 30000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parsed schema info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queryType": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Query"
+                    },
+                    "mutationType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "subscriptionType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "typeCount": {
+                      "type": "integer"
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "args": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "type": {
+                                        "type": "string"
+                                      },
+                                      "defaultValue": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "502": {
+            "description": "Introspection failed or endpoint unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graphql/curl": {
+      "post": {
+        "tags": [
+          "GraphQL"
+        ],
+        "summary": "Generate a curl command for a GraphQL request",
+        "description": "Returns the equivalent curl command string for the given GraphQL request, without sending any request to the endpoint. Useful for sharing or debugging.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "endpoint",
+                  "query"
+                ],
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "format": "uri",
+                    "example": "https://countries.trevorblades.com/graphql"
+                  },
+                  "query": {
+                    "type": "string",
+                    "example": "{ countries { code name } }"
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "operationName": {
+                    "type": "string"
+                  },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated curl command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "curl": {
+                      "type": "string",
+                      "description": "The equivalent curl command"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/uuid": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Generate UUIDs (v4)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 1,
+                    "example": 3
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated UUIDs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/objectid": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Generate MongoDB BSON ObjectIds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 1,
+                    "example": 3
+                  },
+                  "timestamp": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Optional Unix seconds or ISO-8601 date string"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "hex",
+                      "uppercase",
+                      "shell"
+                    ],
+                    "default": "hex"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated MongoDB ObjectIds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "objectIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/objectid/inspect": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Validate and inspect a MongoDB BSON ObjectId",
         "requestBody": {
           "required": true,
           "content": {
@@ -101,7 +575,7 @@
                 "properties": {
                   "value": {
                     "type": "string",
-                    "example": "Hello world. How are you?\nI am fine."
+                    "example": "507f1f77bcf86cd799439011"
                   }
                 }
               }
@@ -110,26 +584,199 @@
         },
         "responses": {
           "200": {
-            "description": "Text statistics",
+            "description": "Decoded ObjectId metadata",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "characters": {
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "hex": {
+                      "type": "string"
+                    },
+                    "timestampSeconds": {
                       "type": "integer"
                     },
-                    "charactersNoSpaces": {
-                      "type": "integer"
+                    "isoDate": {
+                      "type": "string"
                     },
-                    "words": {
-                      "type": "integer"
+                    "randomHex": {
+                      "type": "string"
                     },
-                    "sentences": {
-                      "type": "integer"
+                    "counterHex": {
+                      "type": "string"
                     },
-                    "lines": {
+                    "counter": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/password": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Generate a cryptographically secure password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 256,
+                    "default": 16
+                  },
+                  "uppercase": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "lowercase": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "numbers": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "symbols": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "password": {
+                      "type": "string",
+                      "example": "aB3!xK9@"
+                    },
+                    "length": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/nanoid": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Generate NanoID-style IDs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 21
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated NanoIDs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/generators/lorem": {
+      "post": {
+        "tags": [
+          "Generators"
+        ],
+        "summary": "Generate Lorem Ipsum placeholder text",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paragraphs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lorem ipsum text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
                     },
                     "paragraphs": {
                       "type": "integer"
@@ -145,26 +792,23 @@
         }
       }
     },
-    "/api/analysers/email": {
+    "/api/generators/random-string": {
       "post": {
         "tags": [
-          "Analysers"
+          "Generators"
         ],
-        "summary": "Validate an email address",
+        "summary": "Generate a cryptographically random alphanumeric string",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "email"
-                ],
                 "properties": {
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "example": "user@example.com"
+                  "length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024,
+                    "default": 16
                   }
                 }
               }
@@ -173,168 +817,275 @@
         },
         "responses": {
           "200": {
-            "description": "Email validation result",
+            "description": "Random string",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "valid": {
-                      "type": "boolean"
+                    "value": {
+                      "type": "string"
                     },
-                    "reason": {
-                      "type": "string",
-                      "nullable": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/analysers/jwt": {
-      "post": {
-        "tags": [
-          "Analysers"
-        ],
-        "summary": "Decode a JWT token (without signature verification)",
-        "description": "Decodes the header and payload of a JWT token.\n**WARNING:** This does NOT verify the signature. Do not use decoded\nclaims to make security decisions in production code.\n",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "token"
-                ],
-                "properties": {
-                  "token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyXzEyMyIsIm5hbWUiOiJKYW5lIERvZSJ9.EXAMPLE_SIGNATURE_NOT_REAL"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Decoded JWT",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "header": {
-                      "type": "object",
-                      "nullable": true
-                    },
-                    "payload": {
-                      "type": "object",
-                      "nullable": true
-                    },
-                    "signature": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "expired": {
-                      "type": "boolean",
-                      "nullable": true
-                    },
-                    "error": {
-                      "type": "string",
-                      "nullable": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/analysers/regex": {
-      "post": {
-        "tags": [
-          "Analysers"
-        ],
-        "summary": "Test a regular expression against text",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "pattern",
-                  "text"
-                ],
-                "properties": {
-                  "pattern": {
-                    "type": "string",
-                    "example": "\\d+"
-                  },
-                  "text": {
-                    "type": "string",
-                    "example": "Order 123 and item 456"
-                  },
-                  "flags": {
-                    "type": "string",
-                    "default": "gi",
-                    "example": "gi"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Regex test results",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "valid": {
-                      "type": "boolean"
-                    },
-                    "count": {
+                    "length": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/formatters/json": {
+      "post": {
+        "tags": [
+          "Formatters"
+        ],
+        "summary": "Parse and pretty-print JSON",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "example": "{\"name\":\"Alice\",\"age\":30}"
+                  },
+                  "indent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8,
+                    "default": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Formatted JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "formatted": {
+                      "type": "string"
                     },
-                    "matches": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "index": {
-                            "type": "integer"
-                          },
-                          "match": {
-                            "type": "string"
-                          },
-                          "groups": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          }
-                        }
-                      }
+                    "valid": {
+                      "type": "boolean"
                     },
                     "error": {
                       "type": "string",
                       "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/formatters/html-sanitize": {
+      "post": {
+        "tags": [
+          "Formatters"
+        ],
+        "summary": "Strip script tags and inline event handlers from HTML",
+        "description": "Removes `<script>` blocks and `on*` event attributes from HTML.\n**Note:** For production sanitization use a dedicated library like DOMPurify.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "html"
+                ],
+                "properties": {
+                  "html": {
+                    "type": "string",
+                    "example": "<p onclick=\"alert(1)\">Hello</p><script>alert(2)</script>"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sanitized HTML",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sanitized": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/formatters/sql": {
+      "post": {
+        "tags": [
+          "Formatters"
+        ],
+        "summary": "Generate a SQL statement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation",
+                  "tableName"
+                ],
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "enum": [
+                      "SELECT",
+                      "INSERT",
+                      "UPDATE",
+                      "DELETE",
+                      "CREATE_TABLE"
+                    ],
+                    "example": "SELECT"
+                  },
+                  "tableName": {
+                    "type": "string",
+                    "example": "users"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "id",
+                      "name",
+                      "email"
+                    ]
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "1",
+                      "Alice",
+                      "alice@example.com"
+                    ]
+                  },
+                  "whereClause": {
+                    "type": "string",
+                    "example": "id = 1"
+                  },
+                  "orderBy": {
+                    "type": "string",
+                    "example": "name ASC"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated SQL statement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sql": {
+                      "type": "string",
+                      "example": "SELECT id, name, email FROM users WHERE id = 1 ORDER BY name ASC LIMIT 10;"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "tableName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/formatters/markdown-to-confluence": {
+      "post": {
+        "tags": [
+          "Formatters"
+        ],
+        "summary": "Convert Markdown to Confluence Wiki markup",
+        "description": "Converts a Markdown document to Confluence Wiki markup syntax.\nSupports headings, bold, italic, strikethrough, inline code,\nfenced code blocks, tables, ordered and unordered lists,\nlinks, images, blockquotes, and horizontal rules.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "markdown"
+                ],
+                "properties": {
+                  "markdown": {
+                    "type": "string",
+                    "example": "# Hello\n\nSome **bold** and _italic_ text.\n\n- Item 1\n- Item 2"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Converted Confluence Wiki markup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "confluence": {
+                      "type": "string",
+                      "description": "Confluence Wiki markup output"
                     }
                   }
                 }
@@ -990,12 +1741,12 @@
         }
       }
     },
-    "/api/formatters/json": {
+    "/api/analysers/text-stats": {
       "post": {
         "tags": [
-          "Formatters"
+          "Analysers"
         ],
-        "summary": "Parse and pretty-print JSON",
+        "summary": "Count characters, words, sentences, lines and paragraphs",
         "requestBody": {
           "required": true,
           "content": {
@@ -1003,18 +1754,12 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "input"
+                  "value"
                 ],
                 "properties": {
-                  "input": {
+                  "value": {
                     "type": "string",
-                    "example": "{\"name\":\"Alice\",\"age\":30}"
-                  },
-                  "indent": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 8,
-                    "default": 2
+                    "example": "Hello world. How are you?\nI am fine."
                   }
                 }
               }
@@ -1023,17 +1768,142 @@
         },
         "responses": {
           "200": {
-            "description": "Formatted JSON result",
+            "description": "Text statistics",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "formatted": {
-                      "type": "string"
+                    "characters": {
+                      "type": "integer"
                     },
+                    "charactersNoSpaces": {
+                      "type": "integer"
+                    },
+                    "words": {
+                      "type": "integer"
+                    },
+                    "sentences": {
+                      "type": "integer"
+                    },
+                    "lines": {
+                      "type": "integer"
+                    },
+                    "paragraphs": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/analysers/email": {
+      "post": {
+        "tags": [
+          "Analysers"
+        ],
+        "summary": "Validate an email address",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
                     "valid": {
                       "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/api/analysers/jwt": {
+      "post": {
+        "tags": [
+          "Analysers"
+        ],
+        "summary": "Decode a JWT token (without signature verification)",
+        "description": "Decodes the header and payload of a JWT token.\n**WARNING:** This does NOT verify the signature. Do not use decoded\nclaims to make security decisions in production code.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyXzEyMyIsIm5hbWUiOiJKYW5lIERvZSJ9.EXAMPLE_SIGNATURE_NOT_REAL"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decoded JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "header": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "payload": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "signature": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "expired": {
+                      "type": "boolean",
+                      "nullable": true
                     },
                     "error": {
                       "type": "string",
@@ -1050,13 +1920,12 @@
         }
       }
     },
-    "/api/formatters/html-sanitize": {
+    "/api/analysers/regex": {
       "post": {
         "tags": [
-          "Formatters"
+          "Analysers"
         ],
-        "summary": "Strip script tags and inline event handlers from HTML",
-        "description": "Removes `<script>` blocks and `on*` event attributes from HTML.\n**Note:** For production sanitization use a dedicated library like DOMPurify.\n",
+        "summary": "Test a regular expression against text",
         "requestBody": {
           "required": true,
           "content": {
@@ -1064,12 +1933,22 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "html"
+                  "pattern",
+                  "text"
                 ],
                 "properties": {
-                  "html": {
+                  "pattern": {
                     "type": "string",
-                    "example": "<p onclick=\"alert(1)\">Hello</p><script>alert(2)</script>"
+                    "example": "\\d+"
+                  },
+                  "text": {
+                    "type": "string",
+                    "example": "Order 123 and item 456"
+                  },
+                  "flags": {
+                    "type": "string",
+                    "default": "gi",
+                    "example": "gi"
                   }
                 }
               }
@@ -1078,14 +1957,42 @@
         },
         "responses": {
           "200": {
-            "description": "Sanitized HTML",
+            "description": "Regex test results",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "sanitized": {
-                      "type": "string"
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "index": {
+                            "type": "integer"
+                          },
+                          "match": {
+                            "type": "string"
+                          },
+                          "groups": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -1098,12 +2005,13 @@
         }
       }
     },
-    "/api/formatters/sql": {
+    "/api/analysers/compare": {
       "post": {
         "tags": [
-          "Formatters"
+          "Analysers"
         ],
-        "summary": "Generate a SQL statement",
+        "summary": "Compare two text inputs and produce a line-by-line diff with similarity scoring",
+        "description": "Accepts two plain-text strings and returns a structured diff with\nsame / added / removed / modified classification for every line.\nUses an LCS (Longest Common Subsequence) algorithm for optimal alignment\nand Levenshtein distance for similarity scoring on near-matches.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -1111,180 +2019,41 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "operation",
-                  "tableName"
+                  "text1",
+                  "text2"
                 ],
                 "properties": {
-                  "operation": {
+                  "text1": {
                     "type": "string",
-                    "enum": [
-                      "SELECT",
-                      "INSERT",
-                      "UPDATE",
-                      "DELETE",
-                      "CREATE_TABLE"
-                    ],
-                    "example": "SELECT"
+                    "description": "First text to compare",
+                    "example": "line 1\nline 2\nline 3"
                   },
-                  "tableName": {
+                  "text2": {
                     "type": "string",
-                    "example": "users"
+                    "description": "Second text to compare",
+                    "example": "line 1\nline 2 modified\nline 4"
                   },
-                  "columns": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "example": [
-                      "id",
-                      "name",
-                      "email"
-                    ]
-                  },
-                  "values": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "example": [
-                      "1",
-                      "Alice",
-                      "alice@example.com"
-                    ]
-                  },
-                  "whereClause": {
-                    "type": "string",
-                    "example": "id = 1"
-                  },
-                  "orderBy": {
-                    "type": "string",
-                    "example": "name ASC"
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 10
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Generated SQL statement",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "sql": {
-                      "type": "string",
-                      "example": "SELECT id, name, email FROM users WHERE id = 1 ORDER BY name ASC LIMIT 10;"
-                    },
-                    "operation": {
-                      "type": "string"
-                    },
-                    "tableName": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/generators/uuid": {
-      "post": {
-        "tags": [
-          "Generators"
-        ],
-        "summary": "Generate UUIDs (v4)",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "quantity": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100,
-                    "default": 1,
-                    "example": 3
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Generated UUIDs",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "uuids": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    },
-                    "count": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/generators/password": {
-      "post": {
-        "tags": [
-          "Generators"
-        ],
-        "summary": "Generate a cryptographically secure password",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "length": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 256,
-                    "default": 16
-                  },
-                  "uppercase": {
+                  "ignoreWhitespace": {
                     "type": "boolean",
-                    "default": true
+                    "default": false,
+                    "description": "Collapse whitespace before comparing"
                   },
-                  "lowercase": {
+                  "ignoreCase": {
                     "type": "boolean",
-                    "default": true
+                    "default": false,
+                    "description": "Case-insensitive comparison"
                   },
-                  "numbers": {
+                  "ignoreBlankLines": {
                     "type": "boolean",
-                    "default": true
+                    "default": false,
+                    "description": "Skip blank lines"
                   },
-                  "symbols": {
-                    "type": "boolean",
-                    "default": true
+                  "similarityThreshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.6,
+                    "description": "Minimum similarity ratio (0–1) to classify a removed+added pair as \"modified\" instead of separate entries"
                   }
                 }
               }
@@ -1293,422 +2062,71 @@
         },
         "responses": {
           "200": {
-            "description": "Generated password",
+            "description": "Comparison result",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "password": {
-                      "type": "string",
-                      "example": "aB3!xK9@"
+                    "similarity": {
+                      "type": "integer",
+                      "description": "Overall similarity percentage (0–100)"
                     },
-                    "length": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/generators/nanoid": {
-      "post": {
-        "tags": [
-          "Generators"
-        ],
-        "summary": "Generate NanoID-style IDs",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "size": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 128,
-                    "default": 21
-                  },
-                  "count": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 100,
-                    "default": 1
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Generated NanoIDs",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ids": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "count": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/generators/lorem": {
-      "post": {
-        "tags": [
-          "Generators"
-        ],
-        "summary": "Generate Lorem Ipsum placeholder text",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "paragraphs": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 20,
-                    "default": 1
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Lorem ipsum text",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "text": {
-                      "type": "string"
-                    },
-                    "paragraphs": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/generators/random-string": {
-      "post": {
-        "tags": [
-          "Generators"
-        ],
-        "summary": "Generate a cryptographically random alphanumeric string",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "length": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1024,
-                    "default": 16
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Random string",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "value": {
-                      "type": "string"
-                    },
-                    "length": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          }
-        }
-      }
-    },
-    "/api/formatters/markdown-to-confluence": {
-      "post": {
-        "tags": ["Formatters"],
-        "summary": "Convert Markdown to Confluence Wiki markup",
-        "description": "Converts a Markdown document to Confluence Wiki markup syntax. Supports headings, bold, italic, strikethrough, inline code, fenced code blocks, tables, ordered/unordered lists, links, images, blockquotes, and horizontal rules.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["markdown"],
-                "properties": {
-                  "markdown": {
-                    "type": "string",
-                    "example": "# Hello\n\nSome **bold** and _italic_ text.\n\n- Item 1\n- Item 2"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Confluence Wiki markup output",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "confluence": {
-                      "type": "string",
-                      "description": "The converted Confluence Wiki markup"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "$ref": "#/components/responses/ValidationError" }
-        }
-      }
-    },
-    "/api/graphql/query": {
-      "post": {
-        "tags": ["GraphQL"],
-        "summary": "Execute a GraphQL query or mutation",
-        "description": "Proxies a GraphQL request to any endpoint. Supports queries, mutations, variables, operation names, and custom HTTP headers (e.g. Authorization).",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["endpoint", "query"],
-                "properties": {
-                  "endpoint": {
-                    "type": "string",
-                    "format": "uri",
-                    "example": "https://countries.trevorblades.com/graphql",
-                    "description": "GraphQL endpoint URL"
-                  },
-                  "query": {
-                    "type": "string",
-                    "example": "{ countries { code name emoji } }",
-                    "description": "GraphQL query or mutation document"
-                  },
-                  "variables": {
-                    "type": "object",
-                    "additionalProperties": true,
-                    "example": {"id": 1},
-                    "description": "GraphQL variables as a JSON object"
-                  },
-                  "operationName": {
-                    "type": "string",
-                    "description": "Operation name for multi-operation documents"
-                  },
-                  "headers": {
-                    "type": "object",
-                    "additionalProperties": { "type": "string" },
-                    "example": {"Authorization": "Bearer <token>"},
-                    "description": "Custom HTTP headers forwarded to the upstream endpoint"
-                  },
-                  "timeout": {
-                    "type": "integer",
-                    "minimum": 100,
-                    "maximum": 60000,
-                    "default": 30000,
-                    "description": "Request timeout in milliseconds"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "GraphQL response (data and/or errors)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
+                    "stats": {
                       "type": "object",
-                      "nullable": true,
-                      "description": "GraphQL response data"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "message": { "type": "string" },
-                          "locations": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "line": { "type": "integer" },
-                                "column": { "type": "integer" }
-                              }
-                            }
-                          },
-                          "path": {
-                            "type": "array",
-                            "items": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
-                          }
+                      "properties": {
+                        "totalLines": {
+                          "type": "integer"
+                        },
+                        "sameLines": {
+                          "type": "integer"
+                        },
+                        "addedLines": {
+                          "type": "integer"
+                        },
+                        "removedLines": {
+                          "type": "integer"
+                        },
+                        "modifiedLines": {
+                          "type": "integer"
+                        },
+                        "similarityPercentage": {
+                          "type": "integer"
                         }
                       }
                     },
-                    "extensions": { "type": "object", "nullable": true },
-                    "status": {
-                      "type": "integer",
-                      "description": "HTTP status code from the upstream GraphQL server"
-                    },
-                    "duration": {
-                      "type": "integer",
-                      "description": "Round-trip duration in milliseconds"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "502": {
-            "description": "Upstream endpoint unreachable or returned non-JSON",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
-          }
-        }
-      }
-    },
-    "/api/graphql/introspect": {
-      "post": {
-        "tags": ["GraphQL"],
-        "summary": "Introspect a GraphQL schema",
-        "description": "Sends the standard GraphQL introspection query to the target endpoint and returns a parsed schema summary — types, fields, arguments, and enum values — with built-in meta-types filtered out.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["endpoint"],
-                "properties": {
-                  "endpoint": {
-                    "type": "string",
-                    "format": "uri",
-                    "example": "https://countries.trevorblades.com/graphql"
-                  },
-                  "headers": {
-                    "type": "object",
-                    "additionalProperties": { "type": "string" }
-                  },
-                  "timeout": {
-                    "type": "integer",
-                    "minimum": 100,
-                    "maximum": 60000,
-                    "default": 30000
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Parsed schema info",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "queryType": { "type": "string", "nullable": true, "example": "Query" },
-                    "mutationType": { "type": "string", "nullable": true },
-                    "subscriptionType": { "type": "string", "nullable": true },
-                    "typeCount": { "type": "integer" },
-                    "types": {
+                    "diffLines": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "name": { "type": "string" },
-                          "kind": { "type": "string", "example": "OBJECT" },
-                          "description": { "type": "string", "nullable": true },
-                          "fields": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "name": { "type": "string" },
-                                "type": { "type": "string" },
-                                "description": { "type": "string", "nullable": true },
-                                "args": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "name": { "type": "string" },
-                                      "type": { "type": "string" },
-                                      "defaultValue": { "type": "string", "nullable": true }
-                                    }
-                                  }
-                                }
-                              }
-                            }
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "same",
+                              "added",
+                              "removed",
+                              "modified"
+                            ]
                           },
-                          "enumValues": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "name": { "type": "string" },
-                                "description": { "type": "string", "nullable": true }
-                              }
-                            }
+                          "lineNumber1": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "lineNumber2": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "content": {
+                            "type": "string"
+                          },
+                          "oldContent": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "similarity": {
+                            "type": "integer",
+                            "nullable": true
                           }
                         }
                       }
@@ -1718,79 +2136,18 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "502": {
-            "description": "Introspection failed or endpoint unreachable",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
-            }
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
           }
-        }
-      }
-    },
-    "/api/graphql/curl": {
-      "post": {
-        "tags": ["GraphQL"],
-        "summary": "Generate a curl command for a GraphQL request",
-        "description": "Returns the equivalent curl command string for the given GraphQL request without sending any actual request. Useful for sharing, debugging, or piping into a terminal.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["endpoint", "query"],
-                "properties": {
-                  "endpoint": {
-                    "type": "string",
-                    "format": "uri",
-                    "example": "https://countries.trevorblades.com/graphql"
-                  },
-                  "query": {
-                    "type": "string",
-                    "example": "{ countries { code name } }"
-                  },
-                  "variables": {
-                    "type": "object",
-                    "additionalProperties": true
-                  },
-                  "operationName": { "type": "string" },
-                  "headers": {
-                    "type": "object",
-                    "additionalProperties": { "type": "string" }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Generated curl command",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "curl": {
-                      "type": "string",
-                      "description": "The equivalent curl command",
-                      "example": "curl -X POST 'https://example.com/graphql' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"query\":\"{ countries { code } }\"}'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "$ref": "#/components/responses/ValidationError" }
         }
       }
     },
     "/api/agents/tools": {
       "get": {
-        "tags": ["Agents"],
-        "summary": "List all tools available to the AI agent",
-        "description": "Returns the full set of built-in tools the agent can autonomously call when solving a task.",
+        "tags": [
+          "Agents"
+        ],
+        "summary": "List all tools available to the agent",
         "responses": {
           "200": {
             "description": "List of available agent tools",
@@ -1804,13 +2161,21 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "id": { "type": "string" },
-                          "description": { "type": "string" },
-                          "params": { "type": "string" }
+                          "id": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "string"
+                          }
                         }
                       }
                     },
-                    "count": { "type": "integer" }
+                    "count": {
+                      "type": "integer"
+                    }
                   }
                 }
               }
@@ -1821,54 +2186,57 @@
     },
     "/api/agents/run": {
       "post": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Run a single autonomous agent task",
-        "description": "Runs the AI agent observe-think-act loop until the task is complete or maxIterations is reached. The agent autonomously selects and calls built-in tools to complete the task.",
+        "description": "Runs the AI agent observe-think-act loop until the task is complete or maxIterations is reached. The agent can call built-in tools autonomously.\n",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["task", "provider"],
+                "required": [
+                  "task",
+                  "provider"
+                ],
                 "properties": {
                   "task": {
                     "type": "string",
                     "description": "Natural language task description",
-                    "example": "Generate a UUID and base64-encode it",
-                    "minLength": 1,
-                    "maxLength": 2000
+                    "example": "Generate a UUID and base64-encode it"
                   },
                   "provider": {
                     "type": "string",
-                    "enum": ["ollama", "openai", "anthropic", "google", "azure-openai"],
-                    "description": "AI provider to use for the agent"
+                    "enum": [
+                      "ollama",
+                      "openai",
+                      "anthropic",
+                      "google",
+                      "azure-openai"
+                    ]
                   },
                   "apiKey": {
-                    "type": "string",
-                    "description": "API key (required for cloud providers)"
+                    "type": "string"
                   },
                   "endpoint": {
-                    "type": "string",
-                    "description": "Custom endpoint URL (e.g. Azure OpenAI or Ollama)"
+                    "type": "string"
                   },
                   "model": {
-                    "type": "string",
-                    "description": "Model name — uses provider default if omitted"
+                    "type": "string"
                   },
                   "maxIterations": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 25,
-                    "default": 10,
-                    "description": "Maximum observe-think-act iterations"
+                    "default": 10
                   },
                   "temperature": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "default": 0.3,
-                    "description": "Sampling temperature"
+                    "default": 0.3
                   }
                 }
               }
@@ -1877,117 +2245,103 @@
         },
         "responses": {
           "200": {
-            "description": "Agent run result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "answer": { "type": "string" },
-                    "iterationCount": { "type": "integer" },
-                    "steps": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": { "type": "string" },
-                          "type": {
-                            "type": "string",
-                            "enum": ["thinking", "tool_call", "tool_result", "answer", "error"]
-                          },
-                          "content": { "type": "string" },
-                          "toolName": { "type": "string" },
-                          "timestamp": { "type": "integer" }
-                        }
-                      }
-                    },
-                    "error": { "type": "string" }
-                  }
-                }
-              }
-            }
+            "description": "Agent run result"
           },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "500": {
-            "description": "Agent execution error",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
-              }
-            }
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       }
     },
     "/api/agents/orchestrate": {
       "post": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Run a multi-agent orchestration pipeline",
-        "description": "Coordinates multiple specialized agents to solve a complex task.\n\n- **sequential** — each agent's output feeds into the next agent as context (chain).\n- **orchestrated** — a designated orchestrator agent breaks the task into sub-tasks, delegates them to worker agents in parallel, then synthesizes a final answer.",
+        "description": "Coordinates multiple specialized agents to solve a complex task. In **sequential** mode, each agent's output becomes the next agent's context (chain). In **orchestrated** mode, a designated orchestrator agent breaks the task into sub-tasks, delegates them to worker agents in parallel, then synthesizes the results.\n",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["task", "mode", "agents"],
+                "required": [
+                  "task",
+                  "mode",
+                  "agents"
+                ],
                 "properties": {
                   "task": {
                     "type": "string",
                     "description": "The complex task to solve",
-                    "example": "Analyse this codebase for security issues and write a remediation plan",
-                    "minLength": 1,
-                    "maxLength": 4000
+                    "example": "Analyse this codebase for security issues and write a remediation plan"
                   },
                   "mode": {
                     "type": "string",
-                    "enum": ["sequential", "orchestrated"],
-                    "description": "Pipeline execution mode"
+                    "enum": [
+                      "sequential",
+                      "orchestrated"
+                    ],
+                    "description": "sequential = chain; orchestrated = hub-and-spoke with delegation"
                   },
                   "agents": {
                     "type": "array",
-                    "description": "Worker agent configurations",
-                    "minItems": 1,
+                    "description": "Worker agents (with their AI configs)",
                     "items": {
                       "type": "object",
-                      "required": ["profileId", "name", "role", "provider"],
+                      "required": [
+                        "profileId",
+                        "name",
+                        "role",
+                        "provider"
+                      ],
                       "properties": {
-                        "profileId": { "type": "string" },
-                        "name": { "type": "string" },
-                        "role": { "type": "string" },
-                        "specialty": { "type": "string" },
+                        "profileId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "specialty": {
+                          "type": "string"
+                        },
                         "provider": {
                           "type": "string",
-                          "enum": ["ollama", "openai", "anthropic", "google", "azure-openai"]
+                          "enum": [
+                            "ollama",
+                            "openai",
+                            "anthropic",
+                            "google",
+                            "azure-openai"
+                          ]
                         },
-                        "apiKey": { "type": "string" },
-                        "endpoint": { "type": "string" },
-                        "model": { "type": "string" },
-                        "maxIterations": { "type": "integer", "minimum": 1, "maximum": 25 },
-                        "temperature": { "type": "number", "minimum": 0, "maximum": 1 },
+                        "model": {
+                          "type": "string"
+                        },
                         "order": {
                           "type": "integer",
-                          "description": "Execution order for sequential mode (0-based)"
+                          "description": "Execution order for sequential mode"
                         }
                       }
                     }
                   },
                   "orchestrator": {
                     "type": "object",
-                    "description": "Orchestrator agent config — required when mode is 'orchestrated'",
+                    "description": "Required for orchestrated mode",
                     "properties": {
-                      "name": { "type": "string" },
-                      "role": { "type": "string", "default": "orchestrator" },
-                      "provider": {
-                        "type": "string",
-                        "enum": ["ollama", "openai", "anthropic", "google", "azure-openai"]
+                      "name": {
+                        "type": "string"
                       },
-                      "apiKey": { "type": "string" },
-                      "endpoint": { "type": "string" },
-                      "model": { "type": "string" },
-                      "maxIterations": { "type": "integer", "minimum": 1, "maximum": 25 },
-                      "temperature": { "type": "number", "minimum": 0, "maximum": 1 }
+                      "provider": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
@@ -1997,43 +2351,31 @@
         },
         "responses": {
           "200": {
-            "description": "Pipeline execution result",
+            "description": "Pipeline run result",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean" },
-                    "summary": { "type": "string", "description": "Final synthesized answer" },
-                    "agentResults": {
-                      "type": "array",
-                      "description": "Per-agent outputs",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "agentId": { "type": "string" },
-                          "agentName": { "type": "string" },
-                          "success": { "type": "boolean" },
-                          "answer": { "type": "string" },
-                          "iterationCount": { "type": "integer" },
-                          "duration": { "type": "integer", "description": "Duration in ms" }
-                        }
-                      }
+                    "success": {
+                      "type": "boolean"
                     },
-                    "totalDuration": { "type": "integer", "description": "Total pipeline duration in ms" }
+                    "summary": {
+                      "type": "string"
+                    },
+                    "agentResults": {
+                      "type": "array"
+                    },
+                    "totalDuration": {
+                      "type": "integer"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "500": {
-            "description": "Pipeline execution error",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
-              }
-            }
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       }

@@ -19,6 +19,7 @@ struct DummyDataGeneratorView: View {
     
     @State private var fields: [MockField] = [
         MockField(id: "id", label: "ID (UUID)", isSelected: true),
+        MockField(id: "objectId", label: "MongoDB ObjectId", isSelected: false),
         MockField(id: "fullName", label: "Full Name", isSelected: true),
         MockField(id: "email", label: "Email Address", isSelected: true),
         MockField(id: "phone", label: "Phone Number", isSelected: true),
@@ -244,6 +245,8 @@ struct DummyDataGeneratorView: View {
         switch id {
         case "id":
             return UUID().uuidString.lowercased()
+        case "objectId":
+            return MongoObjectIdGenerator.shared.generate()
         case "fullName":
             return "\(firstNames.randomElement()!) \(lastNames.randomElement()!)"
         case "email":

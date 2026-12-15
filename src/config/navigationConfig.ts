@@ -256,6 +256,16 @@ export const navigationConfig: NavItem[] = [
     navLabel: 'UUID',
   },
   {
+    title: 'MongoDB ObjectId Generator',
+    description: 'Generate and inspect 12-byte MongoDB BSON ObjectIds with optional custom timestamps',
+    path: '#/objectid',
+    category: 'Generators',
+    keywords: ['mongodb', 'mongo', 'objectid', 'object id', 'bson', '_id', 'id', 'generate', 'unique', 'identifier', 'timestamp'],
+    icon: '🍃',
+    navGroups: ['Generators'],
+    navLabel: 'ObjectId',
+  },
+  {
     title: 'OTP Generator',
     description: 'Generate time-based and counter-based OTP codes',
     path: '#/otp',

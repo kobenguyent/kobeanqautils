@@ -18,6 +18,7 @@ const UnixTimestamp = lazy(() => import('./components/utils/UnixTimestamp.tsx').
 const JSONFormatter = lazy(() => import('./components/utils/JSONFormatter.tsx').then(module => ({ default: module.JSONFormatter })));
 const JsonVisualizer = lazy(() => import('./components/utils/JsonVisualizer.tsx').then(module => ({ default: module.JsonVisualizer })));
 const UuidGenerator = lazy(() => import('./components/utils/UuidGenerator.tsx').then(module => ({ default: module.UuidGenerator })));
+const ObjectIdGenerator = lazy(() => import('./components/utils/ObjectIdGenerator.tsx').then(module => ({ default: module.ObjectIdGenerator })));
 const JiraComment = lazy(() => import('./components/utils/JiraComment.tsx').then(module => ({ default: module.JiraComment })));
 const OtpGenerator = lazy(() => import('./components/utils/OtpGenerator.tsx').then(module => ({ default: module.OtpGenerator })));
 const PasswordGenerator = lazy(() => import('./components/utils/PasswordGenerator.tsx').then(module => ({ default: module.PasswordGenerator })));
@@ -134,6 +135,10 @@ const router = createHashRouter([
   {
     path: 'uuid',
     element: <RouteWrapper><UuidGenerator /></RouteWrapper>
+  },
+  {
+    path: 'objectid',
+    element: <RouteWrapper><ObjectIdGenerator /></RouteWrapper>
   },
   {
     path: 'jiraComment',

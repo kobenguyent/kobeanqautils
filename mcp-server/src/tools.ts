@@ -28,6 +28,11 @@ export {
   convertMarkdownToConfluence,
   // Node.js-specific
   generateUuids,
+  generateObjectId,
+  generateObjectIds,
+  parseObjectId,
+  isValidObjectId,
+  formatObjectId,
   base64Encode,
   base64Decode,
   generatePassword,
@@ -37,4 +42,9 @@ export {
   decodeJwt,
 } from '../../src/utils/sharedToolsNode.js';
 
-export type { SqlOperation } from '../../src/utils/sharedToolsNode.js';
+export type {
+  SqlOperation,
+  ObjectIdFormat,
+  GenerateObjectIdOptions,
+  ObjectIdInfo,
+} from '../../src/utils/sharedToolsNode.js';

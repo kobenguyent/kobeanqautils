@@ -8,6 +8,7 @@ import {
     generateLoremIpsum,
     countTextStats,
     convertTimestamp as sharedConvertTimestamp,
+    generateObjectIds,
 } from './sharedTools';
 
 // Helper function to generate UUID using browser's native crypto API
@@ -87,6 +88,43 @@ const uuidGenerator: ToolDefinition = {
                 : `Generated ${count} UUIDs:\n${uuids.join('\n')}`,
             copyable: uuids.join('\n'),
         };
+    },
+};
+
+/**
+ * MongoDB ObjectId Generator Tool
+ */
+const objectIdGenerator: ToolDefinition = {
+    id: 'objectid-generator',
+    name: 'MongoDB ObjectId Generator',
+    description: 'Generate 12-byte MongoDB BSON ObjectIds',
+    category: 'generator',
+    keywords: ['mongodb', 'mongo', 'objectid', 'object id', 'bson', '_id', 'identifier'],
+    examples: [
+        'generate an objectid',
+        'give me a mongodb objectid',
+        '5 objectids please',
+    ],
+    route: '/objectid',
+    execute: async (params): Promise<ToolResult> => {
+        const count = (params.quantity as number) || 1;
+        const timestamp = params.timestamp as string | number | undefined;
+        try {
+            const ids = generateObjectIds(count, timestamp !== undefined ? { timestamp } : {});
+            return {
+                success: true,
+                data: ids,
+                message: ids.length === 1
+                    ? `Generated MongoDB ObjectId: ${ids[0]}`
+                    : `Generated ${ids.length} MongoDB ObjectIds:\n${ids.join('\n')}`,
+                copyable: ids.join('\n'),
+            };
+        } catch (err) {
+            return {
+                success: false,
+                error: err instanceof Error ? err.message : 'Failed to generate ObjectId',
+            };
+        }
     },
 };
 
@@ -625,6 +663,7 @@ const navigableTools: ToolDefinition[] = [
 export function registerDefaultTools(): void {
     // Register executable tools
     ToolRegistry.register(uuidGenerator);
+    ToolRegistry.register(objectIdGenerator);
     ToolRegistry.register(base64Tool);
     ToolRegistry.register(passwordGenerator);
     ToolRegistry.register(timestampConverter);

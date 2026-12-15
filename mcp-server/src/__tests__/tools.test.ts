@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   generateUuids,
+  generateObjectIds,
+  parseObjectId,
   base64Encode,
   base64Decode,
   generatePassword,
@@ -40,6 +42,33 @@ describe('generateUuids', () => {
   it('should cap at 100 UUIDs', () => {
     const result = generateUuids(200);
     expect(result).toHaveLength(100);
+  });
+});
+
+describe('generateObjectIds / parseObjectId', () => {
+  it('should generate a single MongoDB ObjectId by default', () => {
+    const result = generateObjectIds();
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatch(/^[0-9a-f]{24}$/);
+  });
+
+  it('should generate multiple ObjectIds with custom timestamp and format', () => {
+    const result = generateObjectIds(4, { timestamp: 1700000000, format: 'shell' });
+    expect(result).toHaveLength(4);
+    result.forEach((oid) => {
+      expect(oid).toMatch(/^ObjectId\("6553f100[0-9a-f]{16}"\)$/);
+    });
+  });
+
+  it('should parse a valid ObjectId and reject an invalid one', () => {
+    const valid = parseObjectId('507f1f77bcf86cd799439011');
+    expect(valid.valid).toBe(true);
+    expect(valid.timestampSeconds).toBe(0x507f1f77);
+    expect(valid.randomHex).toBe('bcf86cd799');
+    expect(valid.counterHex).toBe('439011');
+
+    const invalid = parseObjectId('not-valid');
+    expect(invalid.valid).toBe(false);
   });
 });
 

@@ -10,6 +10,13 @@ import {
   sanitizeHtml,
   decodeJwt,
   convertMarkdownToConfluence,
+  generateObjectId,
+  generateObjectIds,
+  parseObjectId,
+  isValidObjectId,
+  formatObjectId,
+  buildObjectId,
+  resolveObjectIdTimestamp,
 } from '../sharedTools';
 
 describe('sharedTools', () => {
@@ -271,6 +278,85 @@ describe('sharedTools', () => {
 
     it('preserves plain text lines unchanged', () => {
       expect(convertMarkdownToConfluence('Just a plain sentence.')).toBe('Just a plain sentence.');
+    });
+  });
+
+  describe('MongoDB ObjectId', () => {
+    const OID_REGEX = /^[0-9a-f]{24}$/;
+
+    it('generates a valid 24-char lowercase hex ObjectId by default', () => {
+      const id = generateObjectId();
+      expect(id).toMatch(OID_REGEX);
+      expect(isValidObjectId(id)).toBe(true);
+    });
+
+    it('generates unique monotonically incrementing ObjectIds in a batch', () => {
+      const ids = generateObjectIds(5, { timestamp: 1700000000 });
+      expect(ids).toHaveLength(5);
+      expect(new Set(ids).size).toBe(5);
+      const parsed = ids.map((id) => parseObjectId(id));
+      parsed.forEach((p, idx) => {
+        expect(p.valid).toBe(true);
+        expect(p.timestampSeconds).toBe(1700000000);
+        if (idx > 0) {
+          expect(p.randomHex).toBe(parsed[0].randomHex);
+          expect(p.counter).toBe(((parsed[idx - 1].counter ?? 0) + 1) & 0xffffff);
+        }
+      });
+    });
+
+    it('supports custom ISO date, Date object, and Unix timestamp', () => {
+      const iso = '2026-01-15T12:00:00.000Z';
+      const expectedSec = Math.floor(Date.parse(iso) / 1000);
+      const idFromIso = generateObjectId({ timestamp: iso });
+      const idFromDate = generateObjectId({ timestamp: new Date(iso) });
+      const idFromNum = generateObjectId({ timestamp: expectedSec });
+
+      expect(parseObjectId(idFromIso).timestampSeconds).toBe(expectedSec);
+      expect(parseObjectId(idFromDate).timestampSeconds).toBe(expectedSec);
+      expect(parseObjectId(idFromNum).timestampSeconds).toBe(expectedSec);
+    });
+
+    it('caps quantity between 1 and 100', () => {
+      expect(generateObjectIds(0)).toHaveLength(1);
+      expect(generateObjectIds(-10)).toHaveLength(1);
+      expect(generateObjectIds(250)).toHaveLength(100);
+    });
+
+    it('formats ObjectIds in hex, uppercase, and shell notation', () => {
+      const raw = '507f1f77bcf86cd799439011';
+      expect(formatObjectId(raw, 'hex')).toBe('507f1f77bcf86cd799439011');
+      expect(formatObjectId(raw, 'uppercase')).toBe('507F1F77BCF86CD799439011');
+      expect(formatObjectId(raw, 'shell')).toBe('ObjectId("507f1f77bcf86cd799439011")');
+    });
+
+    it('parses valid raw hex and ObjectId("...") shell notation', () => {
+      const parsed = parseObjectId('ObjectId("507f1f77bcf86cd799439011")');
+      expect(parsed.valid).toBe(true);
+      expect(parsed.hex).toBe('507f1f77bcf86cd799439011');
+      expect(parsed.timestampSeconds).toBe(0x507f1f77);
+      expect(parsed.isoDate).toBe(new Date(0x507f1f77 * 1000).toISOString());
+      expect(parsed.randomHex).toBe('bcf86cd799');
+      expect(parsed.counterHex).toBe('439011');
+      expect(parsed.counter).toBe(0x439011);
+    });
+
+    it('rejects invalid ObjectIds and invalid timestamps', () => {
+      expect(isValidObjectId('not-an-objectid')).toBe(false);
+      expect(isValidObjectId('507f1f77bcf86cd79943901')).toBe(false);
+      expect(parseObjectId('zzzzzzzzzzzzzzzzzzzzzzzz').valid).toBe(false);
+      expect(() => resolveObjectIdTimestamp(-1)).toThrow();
+      expect(() => resolveObjectIdTimestamp(0x100000000)).toThrow();
+      expect(() => resolveObjectIdTimestamp('not-a-date')).toThrow();
+    });
+
+    it('encodes exact BSON bytes including max 32-bit unsigned timestamp and 24-bit counter wrap', () => {
+      const rand = new Uint8Array([0xaa, 0xbb, 0xcc, 0xdd, 0xee]);
+      const hex = buildObjectId(0xffffffff, rand, 0x1000000);
+      expect(hex).toBe('ffffffffaabbccddee000000');
+      const parsed = parseObjectId(hex);
+      expect(parsed.timestampSeconds).toBe(0xffffffff);
+      expect(parsed.counter).toBe(0);
     });
   });
 });

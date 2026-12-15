@@ -97,6 +97,8 @@ struct ContentView: View {
             PasswordGeneratorView()
         case .uuidGen:
             UUIDGeneratorView()
+        case .objectIdGen:
+            ObjectIdGeneratorView()
         case .timestamp:
             TimestampConverterView()
         case .totp:

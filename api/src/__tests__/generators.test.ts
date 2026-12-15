@@ -32,6 +32,58 @@ describe('POST /api/generators/uuid', () => {
   });
 });
 
+// ── /api/generators/objectid ──────────────────────────────────────────────────
+
+describe('POST /api/generators/objectid', () => {
+  it('returns 1 MongoDB ObjectId by default', async () => {
+    const res = await post('/api/generators/objectid', {});
+    expect(res.status).toBe(200);
+    expect(res.body.objectIds).toHaveLength(1);
+    expect(res.body.count).toBe(1);
+    expect(res.body.objectIds[0]).toMatch(/^[0-9a-f]{24}$/);
+  });
+
+  it('returns requested quantity with custom timestamp and format', async () => {
+    const res = await post('/api/generators/objectid', {
+      quantity: 3,
+      timestamp: 1700000000,
+      format: 'shell',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.objectIds).toHaveLength(3);
+    expect(res.body.count).toBe(3);
+    for (const id of res.body.objectIds as string[]) {
+      expect(id).toMatch(/^ObjectId\("6553f100[0-9a-f]{16}"\)$/);
+    }
+  });
+
+  it('rejects quantity > 100 or invalid timestamp', async () => {
+    const badQty = await post('/api/generators/objectid', { quantity: 500 });
+    expect(badQty.status).toBe(400);
+    const badTs = await post('/api/generators/objectid', { timestamp: 'not-a-date' });
+    expect(badTs.status).toBe(400);
+  });
+});
+
+describe('POST /api/generators/objectid/inspect', () => {
+  it('decodes a valid ObjectId', async () => {
+    const res = await post('/api/generators/objectid/inspect', {
+      value: '507f1f77bcf86cd799439011',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.valid).toBe(true);
+    expect(res.body.timestampSeconds).toBe(0x507f1f77);
+    expect(res.body.randomHex).toBe('bcf86cd799');
+    expect(res.body.counterHex).toBe('439011');
+  });
+
+  it('returns 400 for an invalid ObjectId', async () => {
+    const res = await post('/api/generators/objectid/inspect', { value: 'invalid' });
+    expect(res.status).toBe(400);
+    expect(res.body.valid).toBe(false);
+  });
+});
+
 // ── /api/generators/password ──────────────────────────────────────────────────
 
 describe('POST /api/generators/password', () => {

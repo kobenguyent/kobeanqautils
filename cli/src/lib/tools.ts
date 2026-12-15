@@ -11,6 +11,12 @@
 export {
   // UUID
   generateUuids,
+  // MongoDB ObjectId
+  generateObjectId,
+  generateObjectIds,
+  parseObjectId,
+  isValidObjectId,
+  formatObjectId,
   // Base64
   base64Encode,
   base64Decode,
@@ -115,4 +121,8 @@ export type {
   TextDiffLine,
   TextComparisonStats,
   TextComparisonResult,
+  // MongoDB ObjectId
+  ObjectIdFormat,
+  GenerateObjectIdOptions,
+  ObjectIdInfo,
 } from '../../../src/utils/sharedToolsNode.js';

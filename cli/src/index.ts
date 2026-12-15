@@ -19,6 +19,7 @@ import { version as CLI_VERSION } from './version.js';
 import { runInteractive, printBanner, TOOL_COUNT } from './interactive.js';
 
 import { registerUuidCommand }      from './commands/uuid.js';
+import { registerObjectIdCommand }  from './commands/objectid.js';
 import { registerBase64Command }    from './commands/base64.js';
 import { registerJwtCommand }       from './commands/jwt.js';
 import { registerHashCommand }      from './commands/hash.js';
@@ -54,7 +55,7 @@ program
   .name('qautils')
   .description(
     chalk.bold('KobeanQAUtils CLI') +
-      chalk.dim(' — 24 utility tools for testing and automation workflows') +
+      chalk.dim(' — 25 utility tools for testing and automation workflows') +
       '\n' +
       chalk.dim('  https://github.com/kobenguyent/kobeanqautils'),
   )
@@ -71,6 +72,9 @@ ${chalk.bold('Interactive mode')} (no arguments):
 ${chalk.bold('Generators')}:
   ${chalk.cyan('qautils uuid')}                           Generate a v4 UUID
   ${chalk.cyan('qautils uuid -c 5')}                      Generate 5 UUIDs
+  ${chalk.cyan('qautils objectid')}                       Generate a MongoDB ObjectId
+  ${chalk.cyan('qautils objectid -c 5 --shell')}          5 ObjectIds in mongosh format
+  ${chalk.cyan('qautils objectid --inspect <id>')}        Inspect timestamp & fields of an ObjectId
   ${chalk.cyan('qautils nanoid')}                         Generate a NanoID (21 chars)
   ${chalk.cyan('qautils nanoid -s 32 -c 3')}             3 NanoIDs of size 32
   ${chalk.cyan('qautils base64 encode "hello"')}          Encode to Base64
@@ -152,6 +156,7 @@ ${chalk.bold('AI Orchestrator (v5)')}:
 // ── Register commands ─────────────────────────────────────────────────────────
 
 registerUuidCommand(program);
+registerObjectIdCommand(program);
 registerBase64Command(program);
 registerJwtCommand(program);
 registerHashCommand(program);

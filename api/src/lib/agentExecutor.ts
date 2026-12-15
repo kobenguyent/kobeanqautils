@@ -7,6 +7,7 @@
 
 import { randomUUID, createHash } from 'crypto';
 import {AI_BASE_URL} from "../../../common/data";
+import { generateObjectIds } from '../tools';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -68,6 +69,15 @@ const AGENT_TOOLS: Record<string, { description: string; params: string; execute
     execute: async (p) => {
       const qty = Math.max(1, Math.min(Number(p.quantity) || 1, 20));
       return Array.from({ length: qty }, () => randomUUID()).join('\n');
+    },
+  },
+  generate_objectid: {
+    description: 'Generate one or more 12-byte MongoDB BSON ObjectIds.',
+    params: 'quantity (number, optional, default 1), timestamp (string|number, optional Unix seconds or ISO-8601 date)',
+    execute: async (p) => {
+      const qty = Math.max(1, Math.min(Number(p.quantity) || 1, 20));
+      const ts = p.timestamp !== undefined ? (typeof p.timestamp === 'number' ? p.timestamp : String(p.timestamp)) : undefined;
+      return generateObjectIds(qty, ts !== undefined ? { timestamp: ts } : {}).join('\n');
     },
   },
   base64_encode: {
